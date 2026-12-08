@@ -13,9 +13,21 @@ export default function SearchAutocomplete({
     const [suggestions, setSuggestions] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
+    const [isMobile, setIsMobile] = useState(
+        () => window.matchMedia('(max-width: 620px)').matches
+    );
 
     const wrapperRef = useRef(null);
     const inputRef = useRef(null);
+
+    // Отслеживание ширины экрана (порог 620px)
+    useEffect(() => {
+        const mediaQuery = window.matchMedia('(max-width: 620px)');
+        const handleChange = (e) => setIsMobile(e.matches);
+
+        mediaQuery.addEventListener('change', handleChange);
+        return () => mediaQuery.removeEventListener('change', handleChange);
+    }, []);
 
     // Закрытие списка при клике вне компонента
     useEffect(() => {
@@ -107,6 +119,10 @@ export default function SearchAutocomplete({
         }
     };
 
+    const placeholderText = isMobile
+        ? 'введите вид...'
+        : 'введите вид (например: pilosa, campanulata, altaica)...';
+
     return (
         <form onSubmit={handleFormSubmit} className="search-form">
             <div className="search-autocomplete-wrapper" ref={wrapperRef}>
@@ -115,7 +131,7 @@ export default function SearchAutocomplete({
                     <input
                         ref={inputRef}
                         type="text"
-                        placeholder="введите вид (например: pilosa, campanulata, altaica)..."
+                        placeholder={placeholderText}
                         value={value}
                         onChange={handleInputChange}
                         onFocus={() => suggestions.length > 0 && setIsOpen(true)}
