@@ -3,7 +3,7 @@ import { fetchOxytropisList } from './api/inaturalistApi';
 import SearchAutocomplete from './components/SearchAutocomplete';
 import PlantCard from './components/PlantCard';
 import PlantModal from './components/PlantModal';
-import { ScrollToTopButton } from './components/ScrollToTopButton';
+import { ScrollToTopButton } from './components/ScrollToTopButton/ScrollToTopButton.jsx';
 import './App.css';
 
 export default function App() {
