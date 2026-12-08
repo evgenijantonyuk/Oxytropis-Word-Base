@@ -35,12 +35,7 @@ export default function PlantCard({ plant, onSelect }) {
             </div>
 
             <div className="card-body">
-                {/*<h3>{plant.preferred_common_name || plant.name}</h3>*/}
                 <h3 className="latin">{plant.name}</h3>
-
-                {localEntry && (
-                    <span className="local-source-tag">Описание</span>
-                )}
 
                 {description && <p className="description">{description}</p>}
 
