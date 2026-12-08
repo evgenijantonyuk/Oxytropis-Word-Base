@@ -10,6 +10,11 @@
   gap: 10px;
   margin-bottom: 2rem;
 }
+@media (max-width: 760px) {
+  .search-form {
+    flex-direction: column;
+  }
+}
 
 .genus-input-group {
   display: flex;
@@ -526,6 +531,7 @@
 
 .modal-section {
   margin-top: 1rem;
+  margin-bottom: 1rem;
   padding: 0.75rem 1rem;
   background: #f4f8f2;
   border-left: 3px solid #6ba368;

@@ -1,24 +1,42 @@
-# Logs
-logs
-*.log
+# Зависимости
+node_modules/
+.pnp
+.pnp.js
+
+# Сборка проекта (Production build)
+dist/
+dist-ssr/
+build/
+
+# Локальные переменные окружения и секреты
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Логи
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# Настройки редакторов и IDE
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# Системные файлы ОС
+.DS_Store
+Thumbs.db
+
+# Кэш и временные файлы
+.eslintcache
+*.tsbuildinfo
+coverage/

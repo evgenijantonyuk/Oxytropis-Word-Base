@@ -39,7 +39,7 @@ export default function PlantCard({ plant, onSelect }) {
                 <p className="latin">{plant.name}</p>
 
                 {localEntry && (
-                    <span className="local-source-tag">Научное описание</span>
+                    <span className="local-source-tag">Описание</span>
                 )}
 
                 {description && <p className="description">{description}</p>}
