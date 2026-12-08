@@ -3,6 +3,7 @@ import { fetchOxytropisList } from './api/inaturalistApi';
 import SearchAutocomplete from './components/SearchAutocomplete';
 import PlantCard from './components/PlantCard';
 import PlantModal from './components/PlantModal';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import './App.css';
 
 export default function App() {
@@ -157,6 +158,7 @@ export default function App() {
             plant={selectedPlant}
             onClose={() => setSelectedPlant(null)}
         />
+        <ScrollToTopButton threshold={400} />
       </div>
   );
 }
