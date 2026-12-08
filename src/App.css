@@ -4,6 +4,13 @@
   padding: 2rem;
   font-family: system-ui, sans-serif;
 }
+@media (max-width: 610px) {
+  .container h1 {
+    font-size: 1.7rem;
+    text-align: center;
+  }
+}
+
 
 .search-form {
   display: flex;
