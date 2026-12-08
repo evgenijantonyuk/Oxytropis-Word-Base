@@ -84,6 +84,8 @@ export default function PlantModal({ plant, onClose }) {
                     setDescription(descData.text);
                     setSourceLabel(descData.source);
                     setEco(descData.eco || '');
+                    // Ареал: локальный (если есть) либо автоматически
+                    // вытащенный из Wikipedia раздел «Распространение»
                     setSpreadGeneral(descData.spreadGeneral || '');
                     if (descData.url) {
                         setWikiUrl(descData.url);
@@ -175,8 +177,7 @@ export default function PlantModal({ plant, onClose }) {
                     )}
 
                     <div className="modal-body">
-                        <h2>{plant.preferred_common_name || plant.name}</h2>
-                        <p className="modal-latin">Научное название: {plant.name}</p>
+                        <h2 className="modal-latin">{plant.name}</h2>
 
                         {plant.extinct && (
                             <div className="modal-meta">
@@ -184,8 +185,20 @@ export default function PlantModal({ plant, onClose }) {
                             </div>
                         )}
 
+                        {/* Источник — уменьшенный шрифт */}
                         {sourceLabel && (
-                            <span className="local-notice">📚 Источник: {sourceLabel}</span>
+                            <span
+                                className="local-notice"
+                                style={{
+                                    fontSize: '0.78em',
+                                    opacity: 0.85,
+                                    display: 'inline-block',
+                                    marginBottom: '0.6em',
+                                    lineHeight: 1.4,
+                                }}
+                            >
+                                📚 Источник: {sourceLabel}
+                            </span>
                         )}
 
                         {loadingDetails && !description ? (
@@ -203,6 +216,8 @@ export default function PlantModal({ plant, onClose }) {
                             </div>
                         )}
 
+                        {/* Ареал — заполняется либо из локальной базы, */}
+                        {/* либо автоматически из Wikipedia для видов вне базы */}
                         {spreadGeneral && (
                             <div className="modal-section">
                                 <h4 className="modal-section-title">🗺 Распространение</h4>
@@ -246,8 +261,8 @@ export default function PlantModal({ plant, onClose }) {
                         }}
                     />
                     <span className="lightbox-caption">
-            {plant.name} — нажмите на фото или фон, чтобы уменьшить
-          </span>
+                        {plant.name} — нажмите на фото или фон, чтобы уменьшить
+                    </span>
                 </div>
             )}
         </>
