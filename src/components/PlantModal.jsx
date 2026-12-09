@@ -1,58 +1,65 @@
-import { useState, useEffect } from 'react';
+import {useState, useEffect} from 'react'
 import {
     getLocalDescription,
     fetchAnyOxytropisDescription,
-} from '../data/oxytropisDescriptions.js';
-import { fetchTaxonPhotos } from '../api/inaturalistApi';
+    resolveBookSource,
+} from '../data/oxytropisDescriptions.js'
+
+
+import {fetchTaxonPhotos} from '../api/inaturalistApi'
 
 function stripHtml(html) {
-    if (!html) return '';
-    return html.replace(/<[^>]*>?/gm, '');
+    if (!html) return ''
+    return html.replace(/<[^>]*>?/gm, '')
 }
 
-export default function PlantModal({ plant, onClose }) {
-    const [galleryPhotos, setGalleryPhotos] = useState([]);
-    const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-    const [isPhotoZoomed, setIsPhotoZoomed] = useState(false);
+export default function PlantModal({plant, onClose}) {
+    const [galleryPhotos, setGalleryPhotos] = useState([])
+    const [activePhotoIndex, setActivePhotoIndex] = useState(0)
+    const [isPhotoZoomed, setIsPhotoZoomed] = useState(false)
 
-    const [loadingDetails, setLoadingDetails] = useState(false);
-    const [description, setDescription] = useState('');
-    const [sourceLabel, setSourceLabel] = useState('');
-    const [wikiUrl, setWikiUrl] = useState('');
-    const [eco, setEco] = useState('');
-    const [spreadGeneral, setSpreadGeneral] = useState('');
+    const [loadingDetails, setLoadingDetails] = useState(false)
+    const [author, setAuthor] = useState('')
+    const [description, setDescription] = useState('')
+    const [sourceLabel, setSourceLabel] = useState('')
+    const [wikiUrl, setWikiUrl] = useState('')
+    const [eco, setEco] = useState('')
+    const [spreadGeneral, setSpreadGeneral] = useState('')
 
     useEffect(() => {
-        if (!plant) return;
+        if (!plant) return
 
-        const controller = new AbortController();
-        let ignore = false;
+        const controller = new AbortController()
+        let ignore = false
 
-        setLoadingDetails(true);
-        setActivePhotoIndex(0);
-        setIsPhotoZoomed(false);
+        setLoadingDetails(true)
+        setActivePhotoIndex(0)
+        setIsPhotoZoomed(false)
 
-        const localEntry = getLocalDescription(plant.name);
-        const initialRuSummary = stripHtml(plant.wikipedia_summary);
+        const localEntry = getLocalDescription(plant.name)
+        const initialRuSummary = stripHtml(plant.wikipedia_summary)
 
         if (localEntry) {
-            setDescription(localEntry.text);
-            setSourceLabel(localEntry.source);
-            setEco(localEntry.eco || '');
-            setSpreadGeneral(localEntry.spreadGeneral || '');
+            setAuthor(localEntry.author || '')
+            setDescription(localEntry.text)
+            setSourceLabel(localEntry.source)
+            setEco(localEntry.eco || '')
+            setSpreadGeneral(localEntry.spreadGeneral || '')
         } else if (initialRuSummary) {
-            setDescription(initialRuSummary);
-            setSourceLabel('Википедия (на русском языке)');
-            setEco('');
-            setSpreadGeneral('');
+            setAuthor('')
+            setDescription(initialRuSummary)
+            setSourceLabel('Википедия (на русском языке)')
+            setEco('')
+            setSpreadGeneral('')
         } else {
-            setDescription('');
-            setSourceLabel('');
-            setEco('');
-            setSpreadGeneral('');
+            setAuthor('')
+            setDescription('')
+            setSourceLabel('')
+            setEco('')
+            setSpreadGeneral('')
         }
 
-        setWikiUrl(plant.wikipedia_url || '');
+        setWikiUrl(plant.wikipedia_url || '')
 
         const initialPhoto = plant.default_photo
             ? [
@@ -64,66 +71,72 @@ export default function PlantModal({ plant, onClose }) {
                         plant.default_photo.square_url || plant.default_photo.medium_url,
                 },
             ]
-            : [];
-        setGalleryPhotos(initialPhoto);
+            : []
+        setGalleryPhotos(initialPhoto)
 
         async function loadDetails() {
             try {
                 const [photos, descData] = await Promise.all([
                     fetchTaxonPhotos(plant.id, controller.signal),
                     fetchAnyOxytropisDescription(plant),
-                ]);
+                ])
 
-                if (ignore) return;
+                if (ignore) return
 
                 if (photos.length > 0) {
-                    setGalleryPhotos(photos);
+                    setGalleryPhotos(photos)
                 }
 
                 if (descData) {
-                    setDescription(descData.text);
-                    setSourceLabel(descData.source);
-                    setEco(descData.eco || '');
-                    // Ареал: локальный (если есть) либо автоматически
-                    // вытащенный из Wikipedia раздел «Распространение»
-                    setSpreadGeneral(descData.spreadGeneral || '');
+                    if (descData.author) {
+                        setAuthor(descData.author)
+                    }
+                    if (descData.text) {
+                        setDescription(descData.text)
+                    }
+                    if (descData.source) {
+                        setSourceLabel(descData.source)
+                    }
+                    setEco(descData.eco || '')
+                    setSpreadGeneral(descData.spreadGeneral || '')
                     if (descData.url) {
-                        setWikiUrl(descData.url);
+                        setWikiUrl(descData.url)
                     }
                 }
             } catch {
                 // При отмене или сетевой ошибке оставляем базовые данные
             } finally {
-                if (!ignore) setLoadingDetails(false);
+                if (!ignore) setLoadingDetails(false)
             }
         }
 
-        loadDetails();
+        loadDetails()
 
         return () => {
-            ignore = true;
-            controller.abort();
-        };
-    }, [plant]);
+            ignore = true
+            controller.abort()
+        }
+    }, [plant])
 
     useEffect(() => {
-        if (!plant) return;
+        if (!plant) return
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
                 if (isPhotoZoomed) {
-                    setIsPhotoZoomed(false);
+                    setIsPhotoZoomed(false)
                 } else {
-                    onClose();
+                    onClose()
                 }
             }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [plant, isPhotoZoomed, onClose]);
+        }
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    }, [plant, isPhotoZoomed, onClose])
 
-    if (!plant) return null;
+    if (!plant) return null
 
-    const currentPhoto = galleryPhotos[activePhotoIndex];
+    const currentPhoto = galleryPhotos[activePhotoIndex]
+    const bookSource = resolveBookSource(sourceLabel)
 
     return (
         <>
@@ -162,11 +175,11 @@ export default function PlantModal({ plant, onClose }) {
                                                 index === activePhotoIndex ? 'active' : ''
                                             }`}
                                             onClick={() => {
-                                                setActivePhotoIndex(index);
-                                                setIsPhotoZoomed(false);
+                                                setActivePhotoIndex(index)
+                                                setIsPhotoZoomed(false)
                                             }}
                                         >
-                                            <img src={photo.thumb} alt={`Фото ${index + 1}`} />
+                                            <img src={photo.thumb} alt={`Фото ${index + 1}`}/>
                                         </button>
                                     ))}
                                 </div>
@@ -177,7 +190,18 @@ export default function PlantModal({ plant, onClose }) {
                     )}
 
                     <div className="modal-body">
-                        <h2 className="modal-latin">{plant.name}</h2>
+                        <h2 className="modal-latin">
+                            {plant.name}
+                            {author && (
+                                <span
+                                    className="taxon-author"
+                                    style={{fontStyle: 'normal', fontWeight: 'normal'}}
+                                >
+                                    {' '}
+                                    {author}
+                                </span>
+                            )}
+                        </h2>
 
                         {plant.extinct && (
                             <div className="modal-meta">
@@ -185,20 +209,40 @@ export default function PlantModal({ plant, onClose }) {
                             </div>
                         )}
 
-                        {/* Источник — уменьшенный шрифт */}
                         {sourceLabel && (
-                            <span
-                                className="local-notice"
-                                style={{
-                                    fontSize: '0.78em',
-                                    opacity: 0.85,
-                                    display: 'inline-block',
-                                    marginBottom: '0.6em',
-                                    lineHeight: 1.4,
-                                }}
-                            >
-                                📚 Источник: {sourceLabel}
-                            </span>
+                            bookSource ? (
+                                <a
+                                    href={bookSource.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="local-notice local-notice-link"
+                                    title={bookSource.citation}
+                                    style={{
+                                        fontSize: '0.78em',
+                                        opacity: 0.9,
+                                        display: 'inline-block',
+                                        marginBottom: '0.6em',
+                                        lineHeight: 1.4,
+                                        textDecoration: 'underline',
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    📚 Источник: {sourceLabel}
+                                </a>
+                            ) : (
+                                <span
+                                    className="local-notice"
+                                    style={{
+                                        fontSize: '0.78em',
+                                        opacity: 0.85,
+                                        display: 'inline-block',
+                                        marginBottom: '0.6em',
+                                        lineHeight: 1.4,
+                                    }}
+                                >
+            📚 Источник: {sourceLabel}
+        </span>
+                            )
                         )}
 
                         {loadingDetails && !description ? (
@@ -216,8 +260,6 @@ export default function PlantModal({ plant, onClose }) {
                             </div>
                         )}
 
-                        {/* Ареал — заполняется либо из локальной базы, */}
-                        {/* либо автоматически из Wikipedia для видов вне базы */}
                         {spreadGeneral && (
                             <div className="modal-section">
                                 <h4 className="modal-section-title">🗺 Распространение</h4>
@@ -256,15 +298,16 @@ export default function PlantModal({ plant, onClose }) {
                         src={currentPhoto.large}
                         alt={plant.name}
                         onClick={(e) => {
-                            e.stopPropagation();
-                            setIsPhotoZoomed(false);
+                            e.stopPropagation()
+                            setIsPhotoZoomed(false)
                         }}
                     />
                     <span className="lightbox-caption">
-                        {plant.name} — нажмите на фото или фон, чтобы уменьшить
+                        {plant.name}
+                        {author ? ` ${author}` : ''} — нажмите на фото или фон, чтобы уменьшить
                     </span>
                 </div>
             )}
         </>
-    );
+    )
 }

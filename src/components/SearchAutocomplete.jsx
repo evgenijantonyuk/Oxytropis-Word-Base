@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { fetchOxytropisSuggestions } from '../api/inaturalistApi';
+import { searchLocalOxytropis } from '../data/oxytropisDescriptions.js';
 import './SearchAutocomplete.css';
 
 export default function SearchAutocomplete({
@@ -20,7 +21,6 @@ export default function SearchAutocomplete({
     const wrapperRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Отслеживание ширины экрана (порог 620px)
     useEffect(() => {
         const mediaQuery = window.matchMedia('(max-width: 620px)');
         const handleChange = (e) => setIsMobile(e.matches);
@@ -29,7 +29,6 @@ export default function SearchAutocomplete({
         return () => mediaQuery.removeEventListener('change', handleChange);
     }, []);
 
-    // Закрытие списка при клике вне компонента
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
@@ -40,7 +39,7 @@ export default function SearchAutocomplete({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Загрузка подсказок с debounce 300 мс
+    // Гибридный поиск подсказок: мгновенно по локальной базе + из сети iNaturalist
     useEffect(() => {
         const trimmed = value.trim();
         if (!trimmed) {
@@ -50,12 +49,33 @@ export default function SearchAutocomplete({
             return;
         }
 
+        const localMatches = searchLocalOxytropis(trimmed);
+        if (localMatches.length > 0) {
+            setSuggestions(localMatches.slice(0, 15));
+            setIsOpen(true);
+            setHighlightedIndex(-1);
+        }
+
         const controller = new AbortController();
         const timer = setTimeout(async () => {
             try {
-                const results = await fetchOxytropisSuggestions(trimmed, controller.signal);
-                setSuggestions(results);
-                setIsOpen(results.length > 0);
+                const remoteResults = await fetchOxytropisSuggestions(
+                    trimmed,
+                    controller.signal
+                );
+
+                const seen = new Set();
+                const merged = [];
+
+                for (const item of [...localMatches, ...remoteResults]) {
+                    const key = item.name.trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase();
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    merged.push(item);
+                }
+
+                setSuggestions(merged.slice(0, 15));
+                setIsOpen(merged.length > 0);
                 setHighlightedIndex(-1);
             } catch (err) {
                 if (err.name !== 'AbortError') {
@@ -120,8 +140,8 @@ export default function SearchAutocomplete({
     };
 
     const placeholderText = isMobile
-        ? 'введите вид...'
-        : 'введите вид (например: pilosa, campanulata, altaica)...';
+        ? 'вид, автор, ареал...'
+        : 'вид, автор, ареал (например: pilosa, Bunge, Алтай, степь)...';
 
     return (
         <form onSubmit={handleFormSubmit} className="search-form">
@@ -173,15 +193,34 @@ export default function SearchAutocomplete({
                                         ) : (
                                             <span className="suggestion-thumb-placeholder">🌿</span>
                                         )}
-                                        <span className="suggestion-latin">
-                      Oxytropis <strong>{shortLatin}</strong>
-                    </span>
+                                        <div>
+                                            <span className="suggestion-latin">
+                                                Oxytropis <strong>{shortLatin}</strong>
+                                                {item.author && (
+                                                    <span style={{ fontStyle: 'normal', opacity: 0.8 }}>
+                                                        {' '}
+                                                        {item.author}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            {item.matchSnippet && (
+                                                <div
+                                                    style={{
+                                                        fontSize: '0.78em',
+                                                        opacity: 0.75,
+                                                        marginTop: '2px',
+                                                    }}
+                                                >
+                                                    {item.matchSnippet}
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
 
                                     {item.preferred_common_name && (
                                         <span className="suggestion-ru">
-                      {item.preferred_common_name}
-                    </span>
+                                            {item.preferred_common_name}
+                                        </span>
                                     )}
                                 </li>
                             );

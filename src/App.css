@@ -190,12 +190,12 @@
   text-align: center;
 }
 
-.latin {
-  font-style: italic;
-  color: #555;
-  margin: 0 0 10px;
-  font-size: 14px;
-}
+/*.latin {*/
+/*  font-style: italic;*/
+/*  color: #555;*/
+/*  margin: 0 0 10px;*/
+/*  font-size: 14px;*/
+/*}*/
 
 .local-source-tag {
   display: inline-block;

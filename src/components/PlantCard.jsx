@@ -1,4 +1,8 @@
-import { getLocalDescription } from '../data/oxytropisDescriptions.js';
+import { useState, useEffect } from 'react';
+import {
+    getLocalDescription,
+    fetchTaxonAuthor,
+} from '../data/oxytropisDescriptions.js';
 
 function stripHtml(html) {
     if (!html) return '';
@@ -11,6 +15,28 @@ export default function PlantCard({ plant, onSelect }) {
     const description = localEntry
         ? localEntry.text
         : stripHtml(plant.wikipedia_summary);
+
+    const [author, setAuthor] = useState(localEntry?.author || plant.author || '');
+
+    useEffect(() => {
+        if (localEntry?.author) {
+            setAuthor(localEntry.author);
+            return;
+        }
+        if (plant.author) {
+            setAuthor(plant.author);
+            return;
+        }
+
+        const controller = new AbortController();
+        fetchTaxonAuthor(plant.name, controller.signal).then((fetchedAuthor) => {
+            if (fetchedAuthor) {
+                setAuthor(fetchedAuthor);
+            }
+        });
+
+        return () => controller.abort();
+    }, [plant.name, plant.author, localEntry]);
 
     return (
         <div className="card clickable" onClick={() => onSelect(plant)}>
@@ -35,7 +61,18 @@ export default function PlantCard({ plant, onSelect }) {
             </div>
 
             <div className="card-body">
-                <h3 className="latin">{plant.name}</h3>
+                <h3 className="latin">
+                    {plant.name}
+                    {author && (
+                        <span
+                            className="taxon-author"
+                            style={{ fontStyle: 'normal', fontWeight: 'normal' }}
+                        >
+                            {' '}
+                            {author}
+                        </span>
+                    )}
+                </h3>
 
                 {description && <p className="description">{description}</p>}
 
