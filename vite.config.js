@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base:'Oxytropis-World-Database',
+  base:'/Oxytropis-World-Database/',
   server: {
     proxy: {
       '/api': {
