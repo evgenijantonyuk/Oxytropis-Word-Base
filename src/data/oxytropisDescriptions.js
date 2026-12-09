@@ -554,7 +554,7 @@ const LOCAL_DESCRIPTIONS = {
   },
   'Oxytropis setifera': {
     author: 'Kom.',
-    source: 'Антонюк Е.В. Заметка об Oxytropis setifera Kom.',
+    source: 'Turczaninowia',
     text: 'Многолетнее травянистое растение с веретеновидным корнем и немногочисленными очень плотнособранными укороченными стеблевыми побегами, одетыми остатками отмерших листовых черешков. Прилистники ланцетные, пленчатые, у основания сросшиеся с черешком, реснитчатые, наружние бело-прижато-волосистые, внутренние голые, по краям усаженные длинными прямыми белыми волосками. Листья 4–12 см дл. на крепких щетинисто-волосистых черешках, остающихся некоторое время и после опадения листочков. Листочки в числе 3–6 пар, ланцетовидные либо линейно-ланцетовидные, острые, 7–25 мм дл. и 1.5–4 мм шир. покрыты длинными белыми прилегающими либо отклоненными волосками. Цветочные стрелки прямостоячие, короче либо равны листьям, густо покрыты белыми оттопыренными волосками. Цветки в числе 3–6 в рыхлых головках. Прицветники линейно-ланцетные, короткие (немного длиннее цветоножки), щетинисто-волосистые. Чашечка трубчатая, с хорошо заметной более темной жилкой, при плодах немного вздутая и разрывающаяся (около 10 мм дл.), покрытая длинными белыми отстоящими волосками, черные полностью отсутствуют. Зубцы чашечки треугольно-линейные, щетинисто-волосистые, равны почти половине трубки. Венчик ярко-желтый. Флаг широко-элиптический на верхушке цельный, у основания довольно быстро суженый в широкий ноготок (почти равный отгибу). Длина флага около 20 мм и ширина около 10 мм. Крылья почти равны флагу, пластинка их на верхушке цельная. Лодочка серповидная, с длинным шиловидным носиком, немного короче крыльев или почти равна им. Завязь сидячая волосистая, с 10–15 семяпочками. (Бобы тонкокожистые, яйцевидные, вздутые около 20 мм дл. и 15 мм шир., с острым треугольным носиком, опушенные белыми немного оттопыренными волосками, почти одногнездные, но с хорошо заметным брюшным швом.).',
     eco: 'Вид обитает на открытых каменистых склонах (петрофит).',
     spreadGeneral: 'Китай, Казахстан (Долгое время таксон был известен лишь по единственному типовому образцу из Китая, описанному В.Л. Комаровым. Позднее вид был впервые обнаружен на территории Восточного Казахстана — на хребте Монрак (окрестности пос. Кенгай), где его массовое цветение отмечено в третьей декаде мая (Антонюк, 2001).).',
@@ -1109,54 +1109,54 @@ export async function fetchAnyOxytropisDescription(plant) {
 
   return null;
 }
-/**
- * Соответствие источников файлам в папке public/assets/books/
- */
 const BOOK_FILES_MAP = [
   {
+    match: /Turczaninowia/i,
+    url: 'https://cyberleninka.ru/article/n/zametka-ob-oxytropis-setifera-kom/viewer',
+    citation: 'Статья Е. В. Антонюк «Заметка об Oxytropis setifera Kom.» опубликована в ботаническом журнале Turczaninowia (2001, т. 4, вып. 3, с. 35–37).',
+  },
+  {
     match: /флора сибири/i,
-    // Укажите точное полное имя первого файла из папки public/assets/books/:
-    fileName: 'Flora_Sibiri_T_9_Fabaceae_Leguminosae_1994.pdf',
+    url: 'http://nskhuman.ru/shipunov/biblbook.php?nbook=12952',
     citation: 'Положий А. В. Oxytropis DC. — Остролодочник // Флора Сибири. Т. 9: Fabaceae (Leguminosae). — Новосибирск: Наука, 1994. — С. 74–151.',
   },
   {
     match: /флора западной сибири|крылов/i,
-    fileName: 'Фл.Зап.Сиб.7.pdf',
+    url: 'https://herba.msu.ru/shipunov/school/sch-ru.htm',
     citation: 'Крылов П. Н. Флора Западной Сибири. Вып. 7. — Томск: Изд-во Том. ун-та, 1933. — С. 1449–1818.',
   },
   {
     match: /флора ссср|васильченко/i,
-    fileName: 'Флора СССР 13.pdf',
+    url: 'https://www.phantastike.com/biology/flora_ussr_volume_13/djvu/view/',
     citation: 'Васильченко И. Т., Федченко Б. А. Род 810. Остролодочник — Oxytropis DC. // Флора СССР. Т. 13. — М.; Л.: Изд-во АН СССР, 1948. — С. 1–229.',
   },
   {
     match: /species generis oxytropis|bunge.*1874/i,
-    fileName: 'Bunge_Sp.Gen.Ox.1874.pdf',
+    url: 'https://www.biodiversitylibrary.org/item/177686#page/11/mode/1up',
     citation: 'Bunge A. Species generis Oxytropis DC. // Mémoires de l’Académie Impériale des Sciences de St.-Pétersbourg. Sér. 7. — 1874. — T. 22, № 1.',
   },
   {
     match: /astragalogia|candolle.*1802/i,
-    fileName: 'CAN_Astragalogia.pdf',
+    url: 'https://www.biodiversitylibrary.org/item/10144#page/2/mode/1up',
     citation: 'Candolle A. P. de. Astragalogia, nempe Astragali, Biserrulae et Oxytropidis... — Parisiis, 1802.',
   },
 ];
 
+
 /**
- * Возвращает { url, citation } для открытия книги из public/assets/books/ в новой вкладке.
+ * Возвращает { url, citation } для открытия книги в новой вкладке.
  */
 export function resolveBookSource(sourceLabel) {
   if (!sourceLabel) return null;
   const found = BOOK_FILES_MAP.find((item) => item.match.test(sourceLabel));
-  if (!found) return null;
-
-  const base = import.meta.env.BASE_URL || '/';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  if (!found || !found.url) return null;
 
   return {
-    url: `${normalizedBase}assets/books/${encodeURIComponent(found.fileName)}`,
+    url: found.url,
     citation: found.citation,
   };
 }
+
 
 /**
  * Возвращает список всех локальных видов в формате карточек растений
