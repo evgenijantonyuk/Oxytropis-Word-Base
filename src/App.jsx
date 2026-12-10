@@ -4,15 +4,19 @@ import {
   searchLocalOxytropis,
   getAllLocalOxytropis,
 } from './data/oxytropisDescriptions.js';
-import SearchAutocomplete from './components/SearchAutocomplete';
-import PlantCard from './components/PlantCard';
-import PlantModal from './components/PlantModal';
+import SearchAutocomplete from './components/SearchAutocomplete/SearchAutocomplete.jsx';
+import PlantCard from './components/PlantCard/PlantCard.jsx';
+import PlantModal from './components/PlantModal/PlantModal.jsx';
 import { ScrollToTopButton } from './components/ScrollToTopButton/ScrollToTopButton.jsx';
 import './App.css';
 
 function normalizeLatinKey(name) {
   return (name || '').trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase();
 }
+
+const LOCAL_PHOTO_SPECIES = new Set([
+  'oxytropis qinghaiensis',
+]);
 
 export default function App() {
   const [speciesInput, setSpeciesInput] = useState('');
@@ -207,7 +211,11 @@ export default function App() {
   };
 
   const visiblePlants = onlyWithPhotos
-      ? plants.filter((plant) => Boolean(plant.default_photo?.medium_url))
+      ? plants.filter(
+          (plant) =>
+            Boolean(plant.default_photo?.medium_url) ||
+            LOCAL_PHOTO_SPECIES.has(normalizeLatinKey(plant.name))
+        )
       : plants;
 
   const hasMore = plants.length < totalResults;

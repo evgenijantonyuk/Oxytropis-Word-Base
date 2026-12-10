@@ -1,142 +1,154 @@
-import {useState, useEffect} from 'react'
+import './PlantModal.css'
+
+import { useState, useEffect } from 'react';
 import {
     getLocalDescription,
     fetchAnyOxytropisDescription,
     resolveBookSource,
-} from '../data/oxytropisDescriptions.js'
-
-
-import {fetchTaxonPhotos} from '../api/inaturalistApi'
+} from '../../data/oxytropisDescriptions.js';
+import { fetchTaxonPhotos } from '../../api/inaturalistApi.js';
 
 function stripHtml(html) {
-    if (!html) return ''
-    return html.replace(/<[^>]*>?/gm, '')
+    if (!html) return '';
+    return html.replace(/<[^>]*>?/gm, '');
 }
 
-export default function PlantModal({plant, onClose}) {
-    const [galleryPhotos, setGalleryPhotos] = useState([])
-    const [activePhotoIndex, setActivePhotoIndex] = useState(0)
-    const [isPhotoZoomed, setIsPhotoZoomed] = useState(false)
+export default function PlantModal({ plant, onClose }) {
+    const [galleryPhotos, setGalleryPhotos] = useState([]);
+    const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+    const [isPhotoZoomed, setIsPhotoZoomed] = useState(false);
 
-    const [loadingDetails, setLoadingDetails] = useState(false)
-    const [author, setAuthor] = useState('')
-    const [description, setDescription] = useState('')
-    const [sourceLabel, setSourceLabel] = useState('')
-    const [wikiUrl, setWikiUrl] = useState('')
-    const [eco, setEco] = useState('')
-    const [spreadGeneral, setSpreadGeneral] = useState('')
+    const [loadingDetails, setLoadingDetails] = useState(false);
+    const [author, setAuthor] = useState('');
+    const [description, setDescription] = useState('');
+    const [sourceLabel, setSourceLabel] = useState('');
+    const [wikiUrl, setWikiUrl] = useState('');
+    const [eco, setEco] = useState('');
+    const [spreadGeneral, setSpreadGeneral] = useState('');
 
     useEffect(() => {
-        if (!plant) return
+        if (!plant) return;
 
-        const controller = new AbortController()
-        let ignore = false
+        const controller = new AbortController();
+        let ignore = false;
 
-        setLoadingDetails(true)
-        setActivePhotoIndex(0)
-        setIsPhotoZoomed(false)
+        setLoadingDetails(true);
+        setActivePhotoIndex(0);
+        setIsPhotoZoomed(false);
 
-        const localEntry = getLocalDescription(plant.name)
-        const initialRuSummary = stripHtml(plant.wikipedia_summary)
+        const localEntry = getLocalDescription(plant.name);
+        const initialRuSummary = stripHtml(plant.wikipedia_summary);
 
         if (localEntry) {
-            setAuthor(localEntry.author || '')
-            setDescription(localEntry.text)
-            setSourceLabel(localEntry.source)
-            setEco(localEntry.eco || '')
-            setSpreadGeneral(localEntry.spreadGeneral || '')
+            setAuthor(localEntry.author || '');
+            setDescription(localEntry.text);
+            setSourceLabel(localEntry.source);
+            setEco(localEntry.eco || '');
+            setSpreadGeneral(localEntry.spreadGeneral || '');
         } else if (initialRuSummary) {
-            setAuthor('')
-            setDescription(initialRuSummary)
-            setSourceLabel('Википедия (на русском языке)')
-            setEco('')
-            setSpreadGeneral('')
+            setAuthor('');
+            setDescription(initialRuSummary);
+            setSourceLabel('Википедия (на русском языке)');
+            setEco('');
+            setSpreadGeneral('');
         } else {
-            setAuthor('')
-            setDescription('')
-            setSourceLabel('')
-            setEco('')
-            setSpreadGeneral('')
+            setAuthor('');
+            setDescription('');
+            setSourceLabel('');
+            setEco('');
+            setSpreadGeneral('');
         }
 
-        setWikiUrl(plant.wikipedia_url || '')
+        setWikiUrl(plant.wikipedia_url || '');
 
-        const initialPhoto = plant.default_photo
+        const baseUrl = import.meta.env.BASE_URL || '/';
+        const localPath = `${baseUrl}images/${plant.name.replace(/\s+/g, '_')}.jpg`;
+        const localPhotoObj = {
+            id: 'local-photo',
+            large: localPath,
+            thumb: localPath,
+        };
+
+        const initialApiPhoto = plant.default_photo
             ? [
-                {
-                    id: plant.default_photo.id || 'default',
-                    large:
-                        plant.default_photo.large_url || plant.default_photo.medium_url,
-                    thumb:
-                        plant.default_photo.square_url || plant.default_photo.medium_url,
-                },
-            ]
-            : []
-        setGalleryPhotos(initialPhoto)
+                  {
+                      id: plant.default_photo.id || 'default',
+                      large:
+                          plant.default_photo.large_url ||
+                          plant.default_photo.medium_url,
+                      thumb:
+                          plant.default_photo.square_url ||
+                          plant.default_photo.medium_url,
+                  },
+              ]
+            : [];
+
+        const checkLocalImage = new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve(true);
+            img.onerror = () => resolve(false);
+            img.src = localPath;
+        });
+
+        setGalleryPhotos(initialApiPhoto);
 
         async function loadDetails() {
             try {
-                const [photos, descData] = await Promise.all([
+                const [hasLocal, photos, descData] = await Promise.all([
+                    checkLocalImage,
                     fetchTaxonPhotos(plant.id, controller.signal),
                     fetchAnyOxytropisDescription(plant),
-                ])
+                ]);
 
-                if (ignore) return
+                if (ignore) return;
 
-                if (photos.length > 0) {
-                    setGalleryPhotos(photos)
-                }
+                const apiPhotos = photos.length > 0 ? photos : initialApiPhoto;
+                setGalleryPhotos(
+                    hasLocal ? [localPhotoObj, ...apiPhotos] : apiPhotos
+                );
 
                 if (descData) {
-                    if (descData.author) {
-                        setAuthor(descData.author)
-                    }
-                    if (descData.text) {
-                        setDescription(descData.text)
-                    }
-                    if (descData.source) {
-                        setSourceLabel(descData.source)
-                    }
-                    setEco(descData.eco || '')
-                    setSpreadGeneral(descData.spreadGeneral || '')
-                    if (descData.url) {
-                        setWikiUrl(descData.url)
-                    }
+                    if (descData.author) setAuthor(descData.author);
+                    if (descData.text) setDescription(descData.text);
+                    if (descData.source) setSourceLabel(descData.source);
+                    setEco(descData.eco || '');
+                    setSpreadGeneral(descData.spreadGeneral || '');
+                    if (descData.url) setWikiUrl(descData.url);
                 }
             } catch {
                 // При отмене или сетевой ошибке оставляем базовые данные
             } finally {
-                if (!ignore) setLoadingDetails(false)
+                if (!ignore) setLoadingDetails(false);
             }
         }
 
-        loadDetails()
+        loadDetails();
 
         return () => {
-            ignore = true
-            controller.abort()
-        }
-    }, [plant])
+            ignore = true;
+            controller.abort();
+        };
+    }, [plant]);
 
     useEffect(() => {
-        if (!plant) return
+        if (!plant) return;
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
                 if (isPhotoZoomed) {
-                    setIsPhotoZoomed(false)
+                    setIsPhotoZoomed(false);
                 } else {
-                    onClose()
+                    onClose();
                 }
             }
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [plant, isPhotoZoomed, onClose])
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [plant, isPhotoZoomed, onClose]);
 
-    if (!plant) return null
+    if (!plant) return null;
 
-    const currentPhoto = galleryPhotos[activePhotoIndex]
-    const bookSource = resolveBookSource(sourceLabel)
+    const currentPhoto = galleryPhotos[activePhotoIndex];
+    const bookSource = resolveBookSource(sourceLabel);
 
     return (
         <>
@@ -175,11 +187,11 @@ export default function PlantModal({plant, onClose}) {
                                                 index === activePhotoIndex ? 'active' : ''
                                             }`}
                                             onClick={() => {
-                                                setActivePhotoIndex(index)
-                                                setIsPhotoZoomed(false)
+                                                setActivePhotoIndex(index);
+                                                setIsPhotoZoomed(false);
                                             }}
                                         >
-                                            <img src={photo.thumb} alt={`Фото ${index + 1}`}/>
+                                            <img src={photo.thumb} alt={`Фото ${index + 1}`} />
                                         </button>
                                     ))}
                                 </div>
@@ -193,10 +205,7 @@ export default function PlantModal({plant, onClose}) {
                         <h2 className="modal-latin">
                             {plant.name}
                             {author && (
-                                <span
-                                    className="taxon-author"
-                                    style={{fontStyle: 'normal', fontWeight: 'normal'}}
-                                >
+                                <span className="taxon-author">
                                     {' '}
                                     {author}
                                 </span>
@@ -217,31 +226,13 @@ export default function PlantModal({plant, onClose}) {
                                     rel="noopener noreferrer"
                                     className="local-notice local-notice-link"
                                     title={bookSource.citation}
-                                    style={{
-                                        fontSize: '0.78em',
-                                        opacity: 0.9,
-                                        display: 'inline-block',
-                                        marginBottom: '0.6em',
-                                        lineHeight: 1.4,
-                                        textDecoration: 'underline',
-                                        cursor: 'pointer',
-                                    }}
                                 >
                                     📚 Источник: {sourceLabel}
                                 </a>
                             ) : (
-                                <span
-                                    className="local-notice"
-                                    style={{
-                                        fontSize: '0.78em',
-                                        opacity: 0.85,
-                                        display: 'inline-block',
-                                        marginBottom: '0.6em',
-                                        lineHeight: 1.4,
-                                    }}
-                                >
-            📚 Источник: {sourceLabel}
-        </span>
+                                <span className="local-notice local-notice-static">
+                                    📚 Источник: {sourceLabel}
+                                </span>
                             )
                         )}
 
@@ -298,8 +289,8 @@ export default function PlantModal({plant, onClose}) {
                         src={currentPhoto.large}
                         alt={plant.name}
                         onClick={(e) => {
-                            e.stopPropagation()
-                            setIsPhotoZoomed(false)
+                            e.stopPropagation();
+                            setIsPhotoZoomed(false);
                         }}
                     />
                     <span className="lightbox-caption">
@@ -309,5 +300,5 @@ export default function PlantModal({plant, onClose}) {
                 </div>
             )}
         </>
-    )
+    );
 }

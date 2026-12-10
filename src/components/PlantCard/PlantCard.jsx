@@ -1,8 +1,10 @@
+import './PlantCard.css'
+
 import { useState, useEffect } from 'react';
 import {
     getLocalDescription,
     fetchTaxonAuthor,
-} from '../data/oxytropisDescriptions.js';
+} from '../../data/oxytropisDescriptions.js';
 
 function stripHtml(html) {
     if (!html) return '';
@@ -10,7 +12,19 @@ function stripHtml(html) {
 }
 
 export default function PlantCard({ plant, onSelect }) {
-    const imageUrl = plant.default_photo?.medium_url;
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const localImagePath = `${baseUrl}images/${plant.name.replace(/\s+/g, '_')}.jpg`;
+    const apiPhotoUrl = plant.default_photo?.medium_url;
+
+    const [currentSrc, setCurrentSrc] = useState(localImagePath);
+    const [hasImage, setHasImage] = useState(true);
+
+    useEffect(() => {
+        const nextBaseUrl = import.meta.env.BASE_URL || '/';
+        setCurrentSrc(`${nextBaseUrl}images/${plant.name.replace(/\s+/g, '_')}.jpg`);
+        setHasImage(true);
+    }, [plant.name]);
+
     const localEntry = getLocalDescription(plant.name);
     const description = localEntry
         ? localEntry.text
@@ -38,27 +52,27 @@ export default function PlantCard({ plant, onSelect }) {
         return () => controller.abort();
     }, [plant.name, plant.author, localEntry]);
 
+    const handleImageError = () => {
+        if (currentSrc === localImagePath && apiPhotoUrl) {
+            setCurrentSrc(apiPhotoUrl);
+        } else {
+            setHasImage(false);
+        }
+    };
+
     return (
         <div className="card clickable" onClick={() => onSelect(plant)}>
-            {imageUrl ? (
+            {hasImage ? (
                 <img
-                    src={imageUrl}
+                    src={currentSrc}
                     alt={plant.name}
-                    onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                        if (e.currentTarget.nextElementSibling) {
-                            e.currentTarget.nextElementSibling.style.display = 'flex';
-                        }
-                    }}
+                    onError={handleImageError}
                 />
-            ) : null}
-
-            <div
-                className="no-image"
-                style={{ display: imageUrl ? 'none' : 'flex' }}
-            >
-                Нет фото
-            </div>
+            ) : (
+                <div className="no-image" style={{ display: 'flex' }}>
+                    Нет фото
+                </div>
+            )}
 
             <div className="card-body">
                 <h3 className="latin">

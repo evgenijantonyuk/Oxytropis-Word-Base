@@ -754,6 +754,13 @@ const LOCAL_DESCRIPTIONS = {
     eco: 'На каменистых и щебнистых степных склонах, осоково-кобрезиевых пустошах, моренах, береговых галечниках в верхнем поясе гор.',
     spreadGeneral: 'Казахстан (Джунгарский и Заилийский Алатау) и Монголия (POWO, 2026).',
   },
+  'Oxytropis qinghaiensis': {
+    author: 'Y.H.Wu',
+    text: 'Многолетнее стеблевое дерновинное травянистое растение высотой 15–40 см, сильно ветвящееся от поверхностного каудекса, с распростёртыми или раскидистыми стеблями, густо покрытыми белыми щетинистыми волосками; прилистники треугольно-ланцетные, в нижней половине сросшиеся; листья непарноперистые, длиной (1,8–)5–12 см, с 13–29 почти сидячими яйцевидными или яйцевидно-ланцетными листочками (3–12 × 2–7 мм), с обеих сторон густо опушёнными длинными белыми волосками; цветоносы длиной (3–)6–16 см, превышающие листья; кисти в начале цветения головчатые, при плодах удлиняющиеся до 1,5–2,5 см, 5–13-цветковые, с линейно-ланцетными прицветниками 3–5 мм; чашечка трубчато-колокольчатая (7–9 мм), густо опушённая белыми и чёрными волосками, с шиловидными зубцами 2,5–4 мм; венчик пурпурный или синевато-пурпурный, при отцветании синеющий, с обратнояйцевидным слегка выемчатым флагом 1–1,1 см, закруглёнными крыльями 0,9–1,1 см и лодочкой 8–9,5 мм с носиком 0,2–0,5 мм; бобы на ножке 1,5–2 мм, продолговатые, 12–16 × 4,5–7 мм, тонкокожистые, густо покрытые белыми и чёрными щетинистыми волосками, с крючковатой верхушкой; цветёт в июле — августе, плодоносит в августе — сентябре.',
+    eco: 'Поймы рек, галечниковые террасы, песчаные участки, солнечные склоны и обочины дорог в субальпийском и альпийском поясах на высоте 3400–4700 м над ур. м.',
+    spreadGeneral: 'Эндемик Китая (провинция Цинхай: уезды Гунхэ, Синхай, Тундэ, Цзэку и др.).',
+    source: 'Flora of China, Vol. 10, p. 475 / GBIF (occurrence 574850155)',
+  },
 }
 /**
  * Нормализует латинское название вида (убирает авторство и лишние пробелы).
@@ -860,7 +867,6 @@ async function fetchWikipediaDistribution(lang, title) {
     return '';
   }
 }
-
 /**
  * Запрос к REST API Википедии для получения краткого описания.
  */
@@ -889,7 +895,6 @@ async function fetchWikipediaSummary(lang, title) {
     return null;
   }
 }
-
 /**
  * 1. Синхронный поиск в локальном ботаническом справочнике.
  */
@@ -899,7 +904,6 @@ export function getLocalDescription(scientificName) {
 }
 
 const authorCache = new Map();
-
 /**
  * Получает автора таксона: сначала из локальной базы,
  * при отсутствии — через GBIF Species Match API.
@@ -954,6 +958,18 @@ function getMatchSnippet(entry, query) {
   }
   return '';
 }
+/**
+ * Вспомогательная функция для формирования объекта фото в формате iNaturalist
+ */
+function buildLocalPhoto(entry) {
+  if (!entry?.image) return null;
+  return {
+    medium_url: entry.image,
+    url: entry.image,
+    original_url: entry.image,
+    attribution: entry.imageCaption || '',
+  };
+}
 
 /**
  * Полнотекстовый поиск видов по локальной базе:
@@ -1007,7 +1023,9 @@ export function searchLocalOxytropis(rawQuery) {
         author: entry.author || '',
         preferred_common_name: commonName,
         wikipedia_summary: entry.text,
+        default_photo: buildLocalPhoto(entry),
         isLocalOnly: true,
+        localData: entry,
         matchSnippet: getMatchSnippet(entry, cleanQ),
       },
     });
@@ -1034,6 +1052,9 @@ export async function fetchAnyOxytropisDescription(plant) {
       source: local.source,
       eco: local.eco,
       spreadGeneral: local.spreadGeneral,
+      image: local.image || '',
+      imageCaption: local.imageCaption || '',
+      default_photo: buildLocalPhoto(local),
       url: '',
     };
   }
@@ -1109,6 +1130,7 @@ export async function fetchAnyOxytropisDescription(plant) {
 
   return null;
 }
+
 const BOOK_FILES_MAP = [
   {
     match: /Turczaninowia/i,
@@ -1140,8 +1162,15 @@ const BOOK_FILES_MAP = [
     url: 'https://www.biodiversitylibrary.org/item/10144#page/2/mode/1up',
     citation: 'Candolle A. P. de. Astragalogia, nempe Astragali, Biserrulae et Oxytropidis... — Parisiis, 1802.',
   },
-];
+  {
+    match: /gbif.*574850155|flora of china.*oxytropis qinghaiensis/i,
+    url: 'https://www.gbif.org/occurrence/search?taxonKey=6TGWH&view=gallery&entity=o_574850155',
+    citation: 'GBIF.org — Oxytropis qinghaiensis Y.H.Wu (occurrence 574850155)',
+  },
 
+
+
+];
 
 /**
  * Возвращает { url, citation } для открытия книги в новой вкладке.
@@ -1157,18 +1186,23 @@ export function resolveBookSource(sourceLabel) {
   };
 }
 
-
 /**
  * Возвращает список всех локальных видов в формате карточек растений
  */
 export function getAllLocalOxytropis() {
-  return Object.entries(LOCAL_DESCRIPTIONS).map(([latinName, data]) => ({
-    id: `local-${latinName.toLowerCase().replace(/\s+/g, '-')}`,
-    name: latinName,
-    preferred_common_name: data.russianName || '',
-    isLocalOnly: true,
-    localData: data,
-  }));
-}
+  return Object.entries(LOCAL_DESCRIPTIONS).map(([latinName, data]) => {
+    const firstSentence = (data.text || '').split('.')[0].trim();
+    const commonName = /^остролодочник\b/i.test(firstSentence) ? firstSentence : '';
 
+    return {
+      id: `local-${latinName.toLowerCase().replace(/\s+/g, '-')}`,
+      name: latinName,
+      author: data.author || '',
+      preferred_common_name: data.russianName || commonName,
+      default_photo: buildLocalPhoto(data),
+      isLocalOnly: true,
+      localData: data,
+    };
+  });
+}
 
