@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
-import { fetchOxytropisSuggestions } from '../../api/inaturalistApi.js';
-import { searchLocalOxytropis } from '../../data/oxytropisDescriptions.js';
-import './SearchAutocomplete.css';
+import { useState, useEffect, useRef } from 'react'
+import { fetchOxytropisSuggestions } from '../../api/inaturalistApi.js'
+import { searchLocalOxytropis } from '../../services/oxytropisService.js'
+import './SearchAutocomplete.css'
 
 export default function SearchAutocomplete({
                                                value,

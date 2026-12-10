@@ -1,4 +1,4 @@
-import './PlantCard.css'
+import './PlantCard.css';
 
 import { useState, useEffect } from 'react';
 import {
@@ -6,24 +6,34 @@ import {
     fetchTaxonAuthor,
 } from '../../data/oxytropisDescriptions.js';
 
+const LOCAL_EXTENSIONS = ['webp', 'jpg', 'jpeg', 'png'];
+
+function buildLocalImageUrls(name) {
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const cleanName = (name || '').trim().split(/\s+/).slice(0, 2).join('_');
+    return LOCAL_EXTENSIONS.map((ext) => `${baseUrl}images/${cleanName}.${ext}`);
+}
+
 function stripHtml(html) {
     if (!html) return '';
     return html.replace(/<[^>]*>?/gm, '');
 }
 
 export default function PlantCard({ plant, onSelect }) {
-    const baseUrl = import.meta.env.BASE_URL || '/';
-    const localImagePath = `${baseUrl}images/${plant.name.replace(/\s+/g, '_')}.jpg`;
+    const localCandidates = buildLocalImageUrls(plant.name);
     const apiPhotoUrl = plant.default_photo?.medium_url;
 
-    const [currentSrc, setCurrentSrc] = useState(localImagePath);
-    const [hasImage, setHasImage] = useState(true);
+    const [attemptIndex, setAttemptIndex] = useState(0);
 
     useEffect(() => {
-        const nextBaseUrl = import.meta.env.BASE_URL || '/';
-        setCurrentSrc(`${nextBaseUrl}images/${plant.name.replace(/\s+/g, '_')}.jpg`);
-        setHasImage(true);
+        setAttemptIndex(0);
     }, [plant.name]);
+
+    const allSources = apiPhotoUrl
+        ? [...localCandidates, apiPhotoUrl]
+        : localCandidates;
+
+    const currentSrc = allSources[attemptIndex] || null;
 
     const localEntry = getLocalDescription(plant.name);
     const description = localEntry
@@ -53,16 +63,12 @@ export default function PlantCard({ plant, onSelect }) {
     }, [plant.name, plant.author, localEntry]);
 
     const handleImageError = () => {
-        if (currentSrc === localImagePath && apiPhotoUrl) {
-            setCurrentSrc(apiPhotoUrl);
-        } else {
-            setHasImage(false);
-        }
+        setAttemptIndex((prev) => prev + 1);
     };
 
     return (
         <div className="card clickable" onClick={() => onSelect(plant)}>
-            {hasImage ? (
+            {currentSrc ? (
                 <img
                     src={currentSrc}
                     alt={plant.name}

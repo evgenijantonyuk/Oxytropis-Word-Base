@@ -16,6 +16,7 @@ function normalizeLatinKey(name) {
 
 const LOCAL_PHOTO_SPECIES = new Set([
   'oxytropis qinghaiensis',
+  'oxytropis melanocalyx',
 ]);
 
 export default function App() {
@@ -32,7 +33,6 @@ export default function App() {
 
   const [selectedPlant, setSelectedPlant] = useState(null);
 
-  // Храним уникальные локальные виды, которых нет в iNaturalist
   const uniqueLocalRef = useRef([]);
   const localAppendedRef = useRef(false);
 
@@ -45,83 +45,61 @@ export default function App() {
     localAppendedRef.current = false;
 
     try {
-      // 1. Поиск в сети iNaturalist
+      // 1. Поиск в сети iNaturalist (всего 1 запрос при старте)
       const result = await fetchOxytropisList(trimmed, 1, signal);
       const remoteResults = result.results || [];
       const remoteTotal = result.total_results || 0;
 
-      // 2. Режим общего каталога (пустой запрос)
+      // 2. Режим общего каталога (пустой запрос — без массовых параллельных запросов)
       if (!trimmed) {
         const allLocal = getAllLocalOxytropis();
         const firstPageKeys = new Set(
-            remoteResults.map((p) => normalizeLatinKey(p.name))
+          remoteResults.map((p) => normalizeLatinKey(p.name))
         );
 
-        // Проверяем, каких локальных видов нет в iNaturalist (чтобы не дублировать счётчик)
-        const candidates = allLocal.filter(
-            (item) => !firstPageKeys.has(normalizeLatinKey(item.name))
+        const missingInFirstPage = allLocal.filter(
+          (item) => !firstPageKeys.has(normalizeLatinKey(item.name))
         );
 
-        const missingInInat = [];
-        await Promise.all(
-            candidates.map(async (localItem) => {
-              try {
-                const shortEpithet = localItem.name.replace(/^Oxytropis\s+/i, '');
-                const check = await fetchOxytropisList(shortEpithet, 1, signal);
-                const existsInInat = (check.results || []).some(
-                    (r) =>
-                        normalizeLatinKey(r.name) ===
-                        normalizeLatinKey(localItem.name)
-                );
-                if (!existsInInat) {
-                  missingInInat.push(localItem);
-                }
-              } catch {
-                // При ошибке сети не дублируем счётчик
-              }
-            })
-        );
+        uniqueLocalRef.current = missingInFirstPage;
 
-        uniqueLocalRef.current = missingInInat;
-
-        // Если iNaturalist вернул все виды на 1-й странице, сразу добавляем уникальные локальные
-        if (remoteResults.length >= remoteTotal && missingInInat.length > 0) {
-          setPlants([...remoteResults, ...missingInInat]);
+        if (remoteResults.length >= remoteTotal && missingInFirstPage.length > 0) {
+          setPlants([...remoteResults, ...missingInFirstPage]);
           localAppendedRef.current = true;
         } else {
           setPlants(remoteResults);
         }
 
-        setTotalResults(remoteTotal + missingInInat.length);
+        setTotalResults(remoteTotal + missingInFirstPage.length);
         return;
       }
 
       // 3. Режим поиска по строке (латынь, автор, описание, экология, ареал)
       const localMatches = searchLocalOxytropis(trimmed);
       const remoteKeys = new Set(
-          remoteResults.map((p) => normalizeLatinKey(p.name))
+        remoteResults.map((p) => normalizeLatinKey(p.name))
       );
       const missingLocal = localMatches.filter(
-          (p) => !remoteKeys.has(normalizeLatinKey(p.name))
+        (p) => !remoteKeys.has(normalizeLatinKey(p.name))
       );
 
       let hydratedLocal = [];
       if (missingLocal.length > 0) {
         hydratedLocal = await Promise.all(
-            missingLocal.slice(0, 20).map(async (localItem) => {
-              try {
-                const shortEpithet = localItem.name.replace(/^Oxytropis\s+/i, '');
-                const res = await fetchOxytropisList(shortEpithet, 1, signal);
-                const exact = (res.results || []).find(
-                    (r) =>
-                        normalizeLatinKey(r.name) ===
-                        normalizeLatinKey(localItem.name)
-                );
-                return exact || localItem;
-              } catch {
-                return localItem;
-              }
-            })
+          missingLocal.slice(0, 6).map(async (localItem) => {
+            try {
+              const shortEpithet = localItem.name.replace(/^Oxytropis\s+/i, '');
+              const res = await fetchOxytropisList(shortEpithet, 1, signal);
+              const exact = (res.results || []).find(
+                (r) =>
+                  normalizeLatinKey(r.name) ===
+                  normalizeLatinKey(localItem.name)
+              );
+              return exact || localItem;
+            } catch {
+              return localItem;
+            }
+          })
         );
       }
 
@@ -177,27 +155,32 @@ export default function App() {
 
       setPlants((prev) => {
         const existingKeys = new Set(
-            prev.map((item) => normalizeLatinKey(item.name))
+          prev.map((item) => normalizeLatinKey(item.name))
         );
         const uniqueNew = newItems.filter(
-            (item) => !existingKeys.has(normalizeLatinKey(item.name))
+          (item) => !existingKeys.has(normalizeLatinKey(item.name))
         );
         const updated = [...prev, ...uniqueNew];
 
-        // Когда все страницы iNaturalist загружены, дописываем уникальные локальные виды
+        // При догрузке страниц уменьшаем счётчик дублей и добавляем уникальные локальные в конце
+        const updatedKeys = new Set(
+          updated.map((item) => normalizeLatinKey(item.name))
+        );
+        const remainingLocal = uniqueLocalRef.current.filter(
+          (item) => !updatedKeys.has(normalizeLatinKey(item.name))
+        );
+
+        if (!activeSpecies.trim()) {
+          setTotalResults(remoteTotal + remainingLocal.length);
+        }
+
         if (
-            !activeSpecies.trim() &&
-            !localAppendedRef.current &&
-            (newItems.length === 0 || updated.length >= remoteTotal)
+          !activeSpecies.trim() &&
+          !localAppendedRef.current &&
+          (newItems.length === 0 || updated.length >= remoteTotal)
         ) {
           localAppendedRef.current = true;
-          const afterRemoteKeys = new Set(
-              updated.map((item) => normalizeLatinKey(item.name))
-          );
-          const extraLocal = uniqueLocalRef.current.filter(
-              (item) => !afterRemoteKeys.has(normalizeLatinKey(item.name))
-          );
-          return [...updated, ...extraLocal];
+          return [...updated, ...remainingLocal];
         }
 
         return updated;
@@ -211,85 +194,85 @@ export default function App() {
   };
 
   const visiblePlants = onlyWithPhotos
-      ? plants.filter(
-          (plant) =>
-            Boolean(plant.default_photo?.medium_url) ||
-            LOCAL_PHOTO_SPECIES.has(normalizeLatinKey(plant.name))
-        )
-      : plants;
+    ? plants.filter(
+        (plant) =>
+          Boolean(plant.default_photo?.medium_url) ||
+          LOCAL_PHOTO_SPECIES.has(normalizeLatinKey(plant.name))
+      )
+    : plants;
 
   const hasMore = plants.length < totalResults;
 
   return (
-      <div className="container">
-        <h1>🌿 Род Oxytropis DC (Остролодочник)</h1>
+    <div className="container">
+      <h1>🌿 Род Oxytropis DC (Остролодочник)</h1>
 
-        <SearchAutocomplete
-            value={speciesInput}
-            onChange={setSpeciesInput}
-            onSubmit={() => executeSearch(speciesInput)}
-            onSelectSuggestion={handleSelectSuggestion}
-            onClear={handleClearSearch}
-            loading={loading}
-        />
+      <SearchAutocomplete
+        value={speciesInput}
+        onChange={setSpeciesInput}
+        onSubmit={() => executeSearch(speciesInput)}
+        onSelectSuggestion={handleSelectSuggestion}
+        onClear={handleClearSearch}
+        loading={loading}
+      />
 
-        <div className="toolbar">
-          {!loading && totalResults > 0 ? (
-              <p className="results-counter">
-                Показано {visiblePlants.length} из{' '}
-                {totalResults.toLocaleString('ru-RU')} видов рода Oxytropis
-              </p>
-          ) : (
-              <span />
-          )}
-
-          <label className="photo-filter-label">
-            <input
-                type="checkbox"
-                checked={onlyWithPhotos}
-                onChange={(e) => setOnlyWithPhotos(e.target.checked)}
-            />
-            <span>Только с фото</span>
-          </label>
-        </div>
-
-        {error && <p className="error">{error}</p>}
-
-        <div className="grid">
-          {visiblePlants.map((plant) => (
-              <PlantCard
-                  key={plant.id}
-                  plant={plant}
-                  onSelect={setSelectedPlant}
-              />
-          ))}
-        </div>
-
-        {!loading && visiblePlants.length === 0 && (
-            <p>
-              {onlyWithPhotos && plants.length > 0
-                  ? 'На текущей странице нет видов с фотографиями. Нажмите «Загрузить ещё» или снимите фильтр.'
-                  : 'Виды рода Oxytropis не найдены.'}
-            </p>
+      <div className="toolbar">
+        {!loading && totalResults > 0 ? (
+          <p className="results-counter">
+            Показано {visiblePlants.length} из{' '}
+            {totalResults.toLocaleString('ru-RU')} видов рода Oxytropis
+          </p>
+        ) : (
+          <span />
         )}
 
-        {!loading && hasMore && (
-            <div className="load-more-wrapper">
-              <button
-                  className="load-more-btn"
-                  onClick={handleLoadMore}
-                  disabled={loadingMore}
-              >
-                {loadingMore ? 'Загрузка...' : 'Загрузить ещё'}
-              </button>
-            </div>
-        )}
-
-        <PlantModal
-            plant={selectedPlant}
-            onClose={() => setSelectedPlant(null)}
-        />
-        <ScrollToTopButton threshold={400} />
+        <label className="photo-filter-label">
+          <input
+            type="checkbox"
+            checked={onlyWithPhotos}
+            onChange={(e) => setOnlyWithPhotos(e.target.checked)}
+          />
+          <span>Только с фото</span>
+        </label>
       </div>
+
+      {error && <p className="error">{error}</p>}
+
+      <div className="grid">
+        {visiblePlants.map((plant) => (
+          <PlantCard
+            key={plant.id}
+            plant={plant}
+            onSelect={setSelectedPlant}
+          />
+        ))}
+      </div>
+
+      {!loading && visiblePlants.length === 0 && (
+        <p>
+          {onlyWithPhotos && plants.length > 0
+            ? 'На текущей странице нет видов с фотографиями. Нажмите «Загрузить ещё» или снимите фильтр.'
+            : 'Виды рода Oxytropis не найдены.'}
+        </p>
+      )}
+
+      {!loading && hasMore && (
+        <div className="load-more-wrapper">
+          <button
+            className="load-more-btn"
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+          >
+            {loadingMore ? 'Загрузка...' : 'Загрузить ещё'}
+          </button>
+        </div>
+      )}
+
+      <PlantModal
+        plant={selectedPlant}
+        onClose={() => setSelectedPlant(null)}
+      />
+      <ScrollToTopButton threshold={400} />
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import './PlantModal.css'
+import './PlantModal.css';
 
 import { useState, useEffect } from 'react';
 import {
@@ -6,7 +6,9 @@ import {
     fetchAnyOxytropisDescription,
     resolveBookSource,
 } from '../../data/oxytropisDescriptions.js';
-import { fetchTaxonPhotos } from '../../api/inaturalistApi.js';
+import { fetchTaxonPhotos } from '../../api/inaturalistApi';
+
+const LOCAL_EXTENSIONS = ['webp', 'jpg', 'jpeg', 'png'];
 
 function stripHtml(html) {
     if (!html) return '';
@@ -62,12 +64,7 @@ export default function PlantModal({ plant, onClose }) {
         setWikiUrl(plant.wikipedia_url || '');
 
         const baseUrl = import.meta.env.BASE_URL || '/';
-        const localPath = `${baseUrl}images/${plant.name.replace(/\s+/g, '_')}.jpg`;
-        const localPhotoObj = {
-            id: 'local-photo',
-            large: localPath,
-            thumb: localPath,
-        };
+        const cleanName = plant.name.trim().split(/\s+/).slice(0, 2).join('_');
 
         const initialApiPhoto = plant.default_photo
             ? [
@@ -83,19 +80,26 @@ export default function PlantModal({ plant, onClose }) {
               ]
             : [];
 
-        const checkLocalImage = new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve(true);
-            img.onerror = () => resolve(false);
-            img.src = localPath;
-        });
+        const findLocalImage = async () => {
+            for (const ext of LOCAL_EXTENSIONS) {
+                const candidateUrl = `${baseUrl}images/${cleanName}.${ext}`;
+                const exists = await new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => resolve(true);
+                    img.onerror = () => resolve(false);
+                    img.src = candidateUrl;
+                });
+                if (exists) return candidateUrl;
+            }
+            return null;
+        };
 
         setGalleryPhotos(initialApiPhoto);
 
         async function loadDetails() {
             try {
-                const [hasLocal, photos, descData] = await Promise.all([
-                    checkLocalImage,
+                const [localUrl, photos, descData] = await Promise.all([
+                    findLocalImage(),
                     fetchTaxonPhotos(plant.id, controller.signal),
                     fetchAnyOxytropisDescription(plant),
                 ]);
@@ -103,9 +107,11 @@ export default function PlantModal({ plant, onClose }) {
                 if (ignore) return;
 
                 const apiPhotos = photos.length > 0 ? photos : initialApiPhoto;
-                setGalleryPhotos(
-                    hasLocal ? [localPhotoObj, ...apiPhotos] : apiPhotos
-                );
+                const localPhotoList = localUrl
+                    ? [{ id: 'local-photo', large: localUrl, thumb: localUrl }]
+                    : [];
+
+                setGalleryPhotos([...localPhotoList, ...apiPhotos]);
 
                 if (descData) {
                     if (descData.author) setAuthor(descData.author);
@@ -205,7 +211,10 @@ export default function PlantModal({ plant, onClose }) {
                         <h2 className="modal-latin">
                             {plant.name}
                             {author && (
-                                <span className="taxon-author">
+                                <span
+                                    className="taxon-author"
+                                    style={{ fontStyle: 'normal', fontWeight: 'normal' }}
+                                >
                                     {' '}
                                     {author}
                                 </span>
@@ -230,7 +239,7 @@ export default function PlantModal({ plant, onClose }) {
                                     📚 Источник: {sourceLabel}
                                 </a>
                             ) : (
-                                <span className="local-notice local-notice-static">
+                                <span className="local-notice">
                                     📚 Источник: {sourceLabel}
                                 </span>
                             )
