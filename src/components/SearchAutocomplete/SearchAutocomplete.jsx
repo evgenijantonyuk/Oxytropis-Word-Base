@@ -1,16 +1,44 @@
-import { useState, useEffect, useRef } from 'react'
-import { fetchOxytropisSuggestions } from '../../api/inaturalistApi.js'
-import { searchLocalOxytropis } from '../../services/oxytropisService.js'
-import './SearchAutocomplete.css'
+import { useState, useEffect, useRef } from 'react';
+import { searchLocalOxytropis } from '../../services/oxytropisService.js';
+import './SearchAutocomplete.css';
+
+function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function HighlightedText({ text, query }) {
+    if (!text) return null;
+    const cleanQ = (query || '').trim().replace(/^oxytropis\s+/i, '');
+    const tokens = cleanQ.split(/\s+/).filter(Boolean);
+
+    if (tokens.length === 0) return <>{text}</>;
+
+    const regex = new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi');
+    const parts = String(text).split(regex);
+
+    return (
+        <>
+            {parts.map((part, idx) =>
+                tokens.some((t) => part.toLowerCase() === t.toLowerCase()) ? (
+                    <mark key={idx} className="search-highlight">
+                        {part}
+                    </mark>
+                ) : (
+                    part
+                )
+            )}
+        </>
+    );
+}
 
 export default function SearchAutocomplete({
-                                               value,
-                                               onChange,
-                                               onSubmit,
-                                               onSelectSuggestion,
-                                               onClear,
-                                               loading,
-                                           }) {
+    value,
+    onChange,
+    onSubmit,
+    onSelectSuggestion,
+    onClear,
+    loading,
+}) {
     const [suggestions, setSuggestions] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -39,7 +67,7 @@ export default function SearchAutocomplete({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Гибридный поиск подсказок: мгновенно по локальной базе + из сети iNaturalist
+    // Поиск только по локальной базе Oxytropis: видовой эпитет, автор, описание, места обитания, ареал
     useEffect(() => {
         const trimmed = value.trim();
         if (!trimmed) {
@@ -50,44 +78,9 @@ export default function SearchAutocomplete({
         }
 
         const localMatches = searchLocalOxytropis(trimmed);
-        if (localMatches.length > 0) {
-            setSuggestions(localMatches.slice(0, 15));
-            setIsOpen(true);
-            setHighlightedIndex(-1);
-        }
-
-        const controller = new AbortController();
-        const timer = setTimeout(async () => {
-            try {
-                const remoteResults = await fetchOxytropisSuggestions(
-                    trimmed,
-                    controller.signal
-                );
-
-                const seen = new Set();
-                const merged = [];
-
-                for (const item of [...localMatches, ...remoteResults]) {
-                    const key = item.name.trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase();
-                    if (seen.has(key)) continue;
-                    seen.add(key);
-                    merged.push(item);
-                }
-
-                setSuggestions(merged.slice(0, 15));
-                setIsOpen(merged.length > 0);
-                setHighlightedIndex(-1);
-            } catch (err) {
-                if (err.name !== 'AbortError') {
-                    console.error('Ошибка загрузки подсказок:', err);
-                }
-            }
-        }, 300);
-
-        return () => {
-            clearTimeout(timer);
-            controller.abort();
-        };
+        setSuggestions(localMatches.slice(0, 15));
+        setIsOpen(localMatches.length > 0);
+        setHighlightedIndex(-1);
     }, [value]);
 
     const handleInputChange = (e) => {
@@ -140,8 +133,8 @@ export default function SearchAutocomplete({
     };
 
     const placeholderText = isMobile
-        ? 'вид, автор, ареал...'
-        : 'вид, автор, ареал (например: pilosa, Bunge, Алтай, степь)...';
+        ? 'вид, автор, описание, ареал...'
+        : 'вид, автор, описание, места обитания, ареал (например: pilosa, Bunge, Алтай, степь)...';
 
     return (
         <form onSubmit={handleFormSubmit} className="search-form">
@@ -193,25 +186,22 @@ export default function SearchAutocomplete({
                                         ) : (
                                             <span className="suggestion-thumb-placeholder">🌿</span>
                                         )}
-                                        <div>
+                                        <div className="suggestion-text-block">
                                             <span className="suggestion-latin">
-                                                Oxytropis <strong>{shortLatin}</strong>
+                                                Oxytropis{' '}
+                                                <strong>
+                                                    <HighlightedText text={shortLatin} query={value} />
+                                                </strong>
                                                 {item.author && (
-                                                    <span style={{ fontStyle: 'normal', opacity: 0.8 }}>
+                                                    <span className="suggestion-author">
                                                         {' '}
-                                                        {item.author}
+                                                        <HighlightedText text={item.author} query={value} />
                                                     </span>
                                                 )}
                                             </span>
                                             {item.matchSnippet && (
-                                                <div
-                                                    style={{
-                                                        fontSize: '0.78em',
-                                                        opacity: 0.75,
-                                                        marginTop: '2px',
-                                                    }}
-                                                >
-                                                    {item.matchSnippet}
+                                                <div className="suggestion-snippet">
+                                                    <HighlightedText text={item.matchSnippet} query={value} />
                                                 </div>
                                             )}
                                         </div>
@@ -219,7 +209,10 @@ export default function SearchAutocomplete({
 
                                     {item.preferred_common_name && (
                                         <span className="suggestion-ru">
-                                            {item.preferred_common_name}
+                                            <HighlightedText
+                                                text={item.preferred_common_name}
+                                                query={value}
+                                            />
                                         </span>
                                     )}
                                 </li>

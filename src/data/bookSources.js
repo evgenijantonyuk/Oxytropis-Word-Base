@@ -149,6 +149,66 @@ export const BOOK_FILES_MAP = [
         url: 'https://www.plantarium.ru/ref/Oxytropis+komarovii',
         citation: 'Васильченко И. Т. Новые виды рода Oxytropis DC. // Ботанические материалы Гербария Ботанического института им. В. Л. Комарова АН СССР. 1960. Т. 20. С. 242; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989 / Плантариум: Oxytropis komarovii Vassilcz.',
     },
+    {
+        match: /efloras.*oxytropis kansuensis|powo.*oxytropis kansuensis|inaturalist.*oxytropis kansuensis/i,
+        url: 'https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:511570-1',
+        citation: 'Bunge A. Species generis Oxytropis DC. // Mémoires de l’Académie Impériale des Sciences de Saint Pétersbourg, Sér. 7. 1874. T. 22, № 1. P. 38; Zhu X. et al. Oxytropis DC. // Flora of China. Vol. 10 (Fabaceae). — Beijing; St. Louis: Science Press & Missouri Botanical Garden Press, 2010 / Plants of the World Online (POWO): Oxytropis kansuensis Bunge.',
+    },
+    {
+        match: /plantarium.*oxytropis evenorum/i,
+        url: 'https://www.plantarium.ru/ref/Oxytropis+evenorum',
+        citation: 'Юрцев Б. А., Хохряков А. П. Новые виды растений с Северо-Востока Азии // Бюллетень Московского общества испытателей природы. Отд. биол. 1977. Т. 82, вып. 4. С. 136; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989 / Плантариум: Oxytropis evenorum Jurtzev & A. P. Khokhr..',
+    },
+    {
+        match: /plantarium.*oxytropis leucotricha/i,
+        url: 'https://plantarium.ru',
+        citation: 'Положий А. В. Род Oxytropis DC. // Флора Сибири. Т. 9. — Новосибирск: Наука, 1994 / Плантариум: Oxytropis leucotricha Turcz.',
+    },
+    {
+        match: /efloras.*oxytropis ochrocephala|powo.*oxytropis ochrocephala|inaturalist.*oxytropis ochrocephala/i,
+        url: 'https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:511732-1',
+        citation: 'Bunge A. Species generis Oxytropis DC. // Mémoires de l’Académie Impériale des Sciences de Saint Pétersbourg, Sér. 7. 1874. T. 22, № 1. P. 57; Zhu X. et al. Oxytropis DC. // Flora of China. Vol. 10 (Fabaceae). — Beijing; St. Louis: Science Press & Missouri Botanical Garden Press, 2010 / Plants of the World Online (POWO): Oxytropis ochrocephala Bunge.',
+    },
+    {
+        match: /plantarium.*oxytropis spicata|inaturalist.*oxytropis spicata/i,
+        url: 'https://plantarium.ru',
+        citation: 'Федченко Б. А., Васильченко И. Т. Флора СССР. Т. 13. — М.; Л.: Изд-во АН СССР, 1948. — С. 63; Князев М. С. Конспект рода Oxytropis (Fabaceae) Восточной Европы и Урала // Новости систематики высших растений. 2023. Т. 54 / Плантариум: Oxytropis spicata (Pall.) O. Fedtsch. & B. Fedtsch..',
+    },
+    {
+        match: /plantarium.*oxytropis falcata|efloras.*oxytropis falcata|powo.*oxytropis falcata/i,
+        url: 'https://www.plantarium.ru/page/view/item/26319.html',
+        citation: 'Bunge A. Species generis Oxytropis DC. // Mémoires de l’Académie Impériale des Sciences de Saint Pétersbourg, Sér. 7. 1874. T. 22, № 1. P. 113; Zhu X. et al. Oxytropis DC. // Flora of China. Vol. 10 (Fabaceae). — Beijing; St. Louis: Science Press & Missouri Botanical Garden Press, 2010 / Плантариум: Oxytropis falcata Bunge.',
+    },
+    {
+        match: /plantarium.*oxytropis ruthenica/i,
+        url: 'https://www.plantarium.ru/page/view/item/26510.html',
+        citation: 'Васильченко И. Т. Новые виды рода Oxytropis DC. // Ботанические материалы Гербария Ботанического института им. В. Л. Комарова АН СССР. 1960. Т. 20. С. 236; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989 / Плантариум: Oxytropis ruthenica Vassilcz..',
+    },
+    {
+        match: /plantarium.*oxytropis putoranica|byrranga.*oxytropis_putoranica/i,
+        url: 'https://www.plantarium.ru/ref/Oxytropis+putoranica',
+        citation: 'Иванова М. М. Новый вид рода Oxytropis DC. с плато Путорана // Новости систематики высших растений. 1976. Т. 13. С. 207; Юрцев Б. А. Род Oxytropis DC. // Арктическая флора СССР. Вып. 9, ч. 2. — Л.: Наука, 1986; Положий А. В. Флора Сибири. Т. 9. — Новосибирск: Наука, 1994 / Плантариум: Oxytropis putoranica M. M. Ivanova.',
+    },
+    {
+        match: /plantarium.*oxytropis borissoviae|inaturalist.*oxytropis borissoviae/i,
+        url: 'https://www.inaturalist.org/ru/taxa/1044763-Oxytropis-borissoviae',
+        citation: 'Положий А. В. Новые виды остролодочников из Сибири // Систематические заметки по материалам Гербария им. П. Н. Крылова при Томском государственном университете. 1965. № 83. С. 9; Положий А. В. Флора Сибири. Т. 9. — Новосибирск: Наука, 1994 / iNaturalist: Oxytropis borissoviae Polozhij.',
+    },
+    {
+        match: /plantarium.*oxytropis pumilio/i,
+        url: 'https://www.plantarium.ru/ref/Oxytropis+pumilio',
+        citation: 'Васильченко И. Т., Федченко Б. А. Флора СССР. Т. 13. — М.; Л.: Изд-во АН СССР, 1948; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989 / Плантариум: Oxytropis pumilio (Pall.) Ledeb..',
+    },
+    {
+        match: /powo.*oxytropis foucaudii|europlusmed.*oxytropis foucaudii|inaturalist.*oxytropis foucaudii/i,
+        url: 'https://www.inaturalist.org/taxa/966674-Oxytropis-foucaudii',
+        citation: 'Gillot F.-X. Note sur quelques plantes nouvelles pour la flore de France // Bulletin de la Société Botanique de France. 1895. T. 42. P. 517; Leins P., Merxmüller H. Oxytropis DC. // Flora Europaea. Vol. 2. — Cambridge, 1968. — P. 125 / iNaturalist: Oxytropis foucaudii Gillot.',
+    },
+    {
+        match: /plantarium.*oxytropis bryophila|inaturalist.*oxytropis bryophila|gbif.*oxytropis bryophila/i,
+        url: 'https://www.inaturalist.org/ru/taxa/1429509-Oxytropis-bryophila',
+        citation: 'Юрцев Б. А. Род Oxytropis DC. // Арктическая флора СССР. Вып. 9, ч. 2. — Л.: Наука, 1986; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989 / iNaturalist: Oxytropis bryophila (Greene) Jurtzev.',
+    },
 
 ]
 
