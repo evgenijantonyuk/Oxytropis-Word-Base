@@ -133,7 +133,7 @@ export default function SearchAutocomplete({
     };
 
     const placeholderText = isMobile
-        ? 'вид, автор, описание, ареал...'
+        ? 'вид, автор, ареал...'
         : 'вид, автор, описание, места обитания, ареал (например: pilosa, Bunge, Алтай, степь)...';
 
     return (

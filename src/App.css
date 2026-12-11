@@ -26,6 +26,7 @@
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
   border: 1px solid #ccc;
   border-radius: 8px;
   background: #fff;
@@ -47,14 +48,26 @@
   background: #f1f8e9;
   border-right: 1px solid #dcedc8;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .genus-input-group input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   padding: 12px 12px 12px 10px;
   font-size: 16px;
   border: none;
   outline: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.genus-input-group input::placeholder {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .clear-input-btn {
@@ -174,4 +187,24 @@
 .load-more-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 1.25rem 1rem;
+  }
+
+  .genus-prefix {
+    padding: 10px 8px 10px 10px;
+    font-size: 14px;
+  }
+
+  .genus-input-group input {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+
+  .toolbar {
+    margin-top: -0.75rem;
+  }
 }
