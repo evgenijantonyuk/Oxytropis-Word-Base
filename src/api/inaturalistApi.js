@@ -1,125 +1,118 @@
-const API_BASE = ['https://', 'api.', 'inaturalist.org', '/v1/taxa'].join('');
-const OXYTROPIS_TAXON_ID = 72276;
-export const PER_PAGE = 20;
+import { getCachedResponse, setCachedResponse } from '../utils/apiCache';
 
-const responseCache = new Map();
-const MAX_CACHE_SIZE = 150;
+const BASE_URL = ['https://', 'api.', 'inaturalist.org', '/v1'].join('');
 
-// Очередь запросов для защиты от 429 Too Many Requests
-let lastRequestTime = 0;
-const MIN_REQUEST_INTERVAL_MS = 350;
-let queueTail = Promise.resolve();
+// 1. Кэшированный запрос списка (для App.jsx)
+export async function fetchOxytropisList(query = '', page = 1, signal) {
+    const normalizedQuery = query.trim().toLowerCase();
+    const cacheKey = `list_${normalizedQuery}_p${page}`;
 
-function enqueueThrottled(fn, signal) {
-    if (signal?.aborted) {
-        return Promise.reject(new DOMException('Aborted', 'AbortError'));
+    const cached = getCachedResponse(cacheKey);
+    if (cached) {
+        return cached;
     }
 
-    const task = queueTail.then(async () => {
-        if (signal?.aborted) {
-            throw new DOMException('Aborted', 'AbortError');
-        }
-        const now = Date.now();
-        const waitMs = Math.max(0, lastRequestTime + MIN_REQUEST_INTERVAL_MS - now);
-        if (waitMs > 0) {
-            await new Promise((resolve) => setTimeout(resolve, waitMs));
-        }
-        if (signal?.aborted) {
-            throw new DOMException('Aborted', 'AbortError');
-        }
-        lastRequestTime = Date.now();
-        return fn();
+    const params = new URLSearchParams({
+        taxon_id: '72276',
+        rank: 'species',
+        per_page: '28',
+        page: String(page),
+        locale: 'ru',
     });
 
-    queueTail = task.catch(() => {});
-    return task;
-}
-
-function setCache(key, value) {
-    if (responseCache.size >= MAX_CACHE_SIZE) {
-        const firstKey = responseCache.keys().next().value;
-        responseCache.delete(firstKey);
-    }
-    responseCache.set(key, value);
-}
-
-async function fetchJsonCached(url, signal) {
-    if (responseCache.has(url)) {
-        return responseCache.get(url);
+    if (normalizedQuery) {
+        params.set('q', normalizedQuery);
     }
 
-    const data = await enqueueThrottled(async () => {
-        if (responseCache.has(url)) {
-            return responseCache.get(url);
-        }
+    const response = await fetch(`${BASE_URL}/taxa?${params.toString()}`, {
+        signal,
+    });
 
-        let response = await fetch(url, { signal });
+    if (!response.ok) {
+        throw new Error(`Ошибка iNaturalist API: ${response.status}`);
+    }
 
-        if (response.status === 429) {
-            await new Promise((resolve) => setTimeout(resolve, 2500));
-            if (signal?.aborted) {
-                throw new DOMException('Aborted', 'AbortError');
-            }
-            response = await fetch(url, { signal });
-        }
-
-        if (!response.ok) {
-            throw new Error(`Ошибка сервера: ${response.status}`);
-        }
-
-        const json = await response.json();
-        setCache(url, json);
-        return json;
-    }, signal);
-
+    const data = await response.json();
+    setCachedResponse(cacheKey, data);
     return data;
 }
 
-export function buildListUrl(speciesQuery, pageNum = 1, perPage = PER_PAGE) {
-    const cleanSpecies = speciesQuery.trim();
-    const baseParams = `taxon_id=${OXYTROPIS_TAXON_ID}&rank=species&locale=ru&per_page=${perPage}&page=${pageNum}`;
-
-    if (cleanSpecies) {
-        const fullQuery = `Oxytropis ${cleanSpecies}`;
-        return `${API_BASE}?q=${encodeURIComponent(fullQuery)}&${baseParams}`;
-    }
-
-    return `${API_BASE}?${baseParams}&order_by=observations_count`;
-}
-
-export async function fetchOxytropisList(speciesQuery, pageNum = 1, signal) {
-    const url = buildListUrl(speciesQuery, pageNum, PER_PAGE);
-    return fetchJsonCached(url, signal);
-}
-
+// 2. Кэшированный запрос подсказок для автодополнения (для SearchAutocomplete.jsx)
 export async function fetchOxytropisSuggestions(query, signal) {
-    const url = buildListUrl(query, 1, 7);
-    try {
-        const data = await fetchJsonCached(url, signal);
-        return data.results || [];
-    } catch {
-        return [];
+    const normalizedQuery = (query || '').trim().toLowerCase();
+    if (!normalizedQuery) return [];
+
+    const cacheKey = `suggest_${normalizedQuery}`;
+    const cached = getCachedResponse(cacheKey);
+    if (cached) {
+        return cached;
     }
+
+    const params = new URLSearchParams({
+        taxon_id: '72276',
+        rank: 'species',
+        per_page: '10',
+        q: normalizedQuery,
+        locale: 'ru',
+    });
+
+    const response = await fetch(`${BASE_URL}/taxa/autocomplete?${params.toString()}`, {
+        signal,
+    });
+
+    if (!response.ok) {
+        throw new Error(`Ошибка автодополнения: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const results = data.results || [];
+    setCachedResponse(cacheKey, results);
+    return results;
 }
-
+// 3. Кэшированный запрос фотографий таксона по ID (для PlantModal.jsx)
 export async function fetchTaxonPhotos(taxonId, signal) {
-    if (!taxonId || typeof taxonId !== 'number') return [];
-    const url = `${API_BASE}/${taxonId}?locale=ru`;
-    try {
-        const result = await fetchJsonCached(url, signal);
-        const details = result.results?.[0];
+    if (!taxonId || String(taxonId).startsWith('local-')) return [];
 
-        if (!details?.taxon_photos?.length) return [];
-
-        return details.taxon_photos
-            .slice(0, 8)
-            .map((item) => ({
-                id: item.photo.id,
-                large: item.photo.large_url || item.photo.medium_url,
-                thumb: item.photo.square_url || item.photo.medium_url,
-            }))
-            .filter((p) => p.large);
-    } catch {
-        return [];
+    const cacheKey = `taxon_photos_${taxonId}`;
+    const cached = getCachedResponse(cacheKey);
+    if (cached) {
+        return cached;
     }
+
+    const response = await fetch(`${BASE_URL}/taxa/${taxonId}?locale=ru`, {
+        signal,
+    });
+
+    if (!response.ok) {
+        throw new Error(`Ошибка загрузки фото таксона: ${response.status}`);
+    }
+
+    const json = await response.json();
+    const taxon = json.results?.[0];
+
+    const photos = (taxon?.taxon_photos || [])
+        .map((item) => {
+            const p = item.photo;
+            if (!p) return null;
+
+            const baseUrl = p.medium_url || p.url || '';
+            const large =
+                p.large_url ||
+                (baseUrl ? baseUrl.replace('/square.', '/large.').replace('/medium.', '/large.') : '');
+            const thumb =
+                p.square_url ||
+                (baseUrl ? baseUrl.replace('/large.', '/square.').replace('/medium.', '/square.') : '');
+
+            if (!large) return null;
+
+            return {
+                id: p.id || `${taxonId}_${Math.random()}`,
+                large,
+                thumb: thumb || large,
+            };
+        })
+        .filter(Boolean);
+
+    setCachedResponse(cacheKey, photos);
+    return photos;
 }
