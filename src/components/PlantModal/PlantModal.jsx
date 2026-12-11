@@ -101,7 +101,7 @@ export default function PlantModal({ plant, onClose }) {
                 const [localUrl, photos, descData] = await Promise.all([
                     findLocalImage(),
                     fetchTaxonPhotos(plant.id, controller.signal),
-                    fetchAnyOxytropisDescription(plant),
+                    fetchAnyOxytropisDescription(plant, controller.signal),
                 ]);
 
                 if (ignore) return;
@@ -154,7 +154,8 @@ export default function PlantModal({ plant, onClose }) {
     if (!plant) return null;
 
     const currentPhoto = galleryPhotos[activePhotoIndex];
-    const bookSource = resolveBookSource(sourceLabel);
+    const isArcticFlora = /арктическая флора ссср/i.test(sourceLabel);
+    const bookSource = isArcticFlora ? null : resolveBookSource(sourceLabel);
 
     return (
         <>
@@ -228,7 +229,7 @@ export default function PlantModal({ plant, onClose }) {
                         )}
 
                         {sourceLabel && (
-                            bookSource ? (
+                            bookSource?.url ? (
                                 <a
                                     href={bookSource.url}
                                     target="_blank"
@@ -239,7 +240,10 @@ export default function PlantModal({ plant, onClose }) {
                                     📚 Источник: {sourceLabel}
                                 </a>
                             ) : (
-                                <span className="local-notice">
+                                <span
+                                    className="local-notice local-notice-static"
+                                    title={bookSource?.citation || ''}
+                                >
                                     📚 Источник: {sourceLabel}
                                 </span>
                             )

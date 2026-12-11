@@ -206,8 +206,7 @@ export const BOOK_FILES_MAP = [
     },
     {
         match: /plantarium.*oxytropis bryophila|inaturalist.*oxytropis bryophila|gbif.*oxytropis bryophila/i,
-        url: 'https://www.inaturalist.org/ru/taxa/1429509-Oxytropis-bryophila',
-        citation: 'Юрцев Б. А. Род Oxytropis DC. // Арктическая флора СССР. Вып. 9, ч. 2. — Л.: Наука, 1986; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989 / iNaturalist: Oxytropis bryophila (Greene) Jurtzev.',
+        citation: 'Арктическая флора СССР. Вып. 9, ч. 2. — Л.: Наука, 1986; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989.',
     },
 
 ]
