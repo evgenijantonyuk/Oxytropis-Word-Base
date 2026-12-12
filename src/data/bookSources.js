@@ -208,6 +208,16 @@ export const BOOK_FILES_MAP = [
         match: /plantarium.*oxytropis bryophila|inaturalist.*oxytropis bryophila|gbif.*oxytropis bryophila/i,
         citation: 'Арктическая флора СССР. Вып. 9, ч. 2. — Л.: Наука, 1986; Павлова Н. С. Сосудистые растения советского Дальнего Востока. Т. 4. — Л.: Наука, 1989.',
     },
+    {
+        match: /powo.*oxytropis williamsii|gbif.*oxytropis williamsii|inaturalist.*oxytropis williamsii/i,
+        url: 'https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:511993-1',
+        citation: 'Васильченко И. Т. Новые виды рода Oxytropis DC. из Непала // Новости систематики высших растений. 1977. Т. 14. С. 168; Ohashi H. Leguminosae // An Enumeration of the Flowering Plants of Nepal. Vol. 2. — London: British Museum (Natural History), 1979 / Plants of the World Online (POWO): Oxytropis williamsii Vassilcz..',
+    },
+    {
+        match: /efloras.*oxytropis tatarica|powo.*oxytropis tatarica|inaturalist.*oxytropis tatarica/i,
+        url: 'https://kew.org',
+        citation: 'Bunge A. Species generis Oxytropis DC. // Mémoires de l’Académie Impériale des Sciences de Saint Pétersbourg, Sér. 7. 1874. T. 22, № 1. P. 16; Ali S. I. Papilionaceae // Flora of West Pakistan. № 100. — Karachi, 1977; Zhu X. et al. Flora of China. Vol. 10. — Beijing; St. Louis, 2010 / Plants of the World Online (POWO): Oxytropis tatarica Cambess. ex Bunge.',
+    },
 
 ]
 

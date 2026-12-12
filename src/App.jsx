@@ -10,6 +10,7 @@ import PlantCard from './components/PlantCard/PlantCard.jsx';
 import PlantModal from './components/PlantModal/PlantModal.jsx';
 import { ScrollToTopButton } from './components/ScrollToTopButton/ScrollToTopButton.jsx';
 import './App.css';
+import {Introduction} from './components/Introduction/Introduction.jsx'
 
 function normalizeLatinKey(name) {
   return (name || '').trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase();
@@ -242,6 +243,8 @@ export default function App() {
   return (
       <div className="container">
         <h1>🌿 Род Oxytropis DC (Остролодочник)</h1>
+
+        <Introduction />
 
         <SearchAutocomplete
             value={speciesInput}
